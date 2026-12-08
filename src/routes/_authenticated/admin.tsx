@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { Trash2, Users, Clock, ListChecks, Plus, UserPlus, Archive, ArchiveRestore, RotateCcw, ExternalLink, Eye, FolderArchive, Receipt } from 'lucide-react';
 import { AdminHunterLedger } from '@/components/admin-hunter-ledger';
+import { AdminLeadTransfer } from '@/components/admin-lead-transfer';
 import { AdminAccountList } from '@/components/admin-account-list';
 import { directoryAccounts } from '@/lib/account-directory';
 import { AdminDailyOverview } from '@/components/admin-daily-overview';
@@ -102,7 +103,7 @@ function AllLeads({ accounts }: { accounts: { id: string; email: string }[] }) {
   const qc = useQueryClient();
   const [search, setSearch] = useState('');
   const q = useQuery({ ...recoveryQueryOptions, queryKey: ['admin-all-leads'], queryFn: ({ signal }) => boundedRequest(s => allLeads({ signal: s }), undefined, signal) });
-  const m = useMutation({ mutationFn: (v: { id: string; action: 'verify' | 'unverify' | 'archive' | 'unarchive' | 'trash' | 'restore' | 'delete' }) => update({ data: v }), onSuccess: () => { qc.invalidateQueries({ queryKey: ['admin-all-leads'] }); qc.invalidateQueries({ queryKey: ['admin-daily-counts'] }); }, onError: (e: Error) => toast.error(e.message) });
+  const m = useMutation({ mutationFn: (v: { id: string; action: 'verify' | 'unverify' | 'archive' | 'unarchive' | 'trash' | 'restore' | 'delete' | 'transfer'; targetUserId?: string }) => update({ data: v }), onSuccess: (_, v) => { if (v.action === 'transfer') toast.success('Lead transferred to the selected account.'); qc.invalidateQueries({ queryKey: ['admin-all-leads'] }); qc.invalidateQueries({ queryKey: ['admin-daily-counts'] }); qc.invalidateQueries({ queryKey: ['admin-dashboard'] }); qc.invalidateQueries({ queryKey: ['top-hunters'] }); }, onError: (e: Error) => toast.error(e.message) });
   useEffect(() => {
     const channel = supabase.channel('admin-all-leads')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'leads' }, () => {
@@ -127,6 +128,7 @@ function AllLeads({ accounts }: { accounts: { id: string; email: string }[] }) {
       <td className="whitespace-nowrap pr-3 text-xs">{l.deleted_at ? 'Trash' : l.archived ? 'Archived' : l.verified ? 'Message sent' : 'Not sent'}</td>
       <td className="whitespace-nowrap">
         <span className="inline-flex align-middle"><LeadStatus verified={l.verified} pending={m.isPending} onChange={verified => m.mutate({ id: l.id, action: verified ? 'verify' : 'unverify' })} /></span>
+        <AdminLeadTransfer leadId={l.id} serial={l.serial} currentOwnerId={l.user_id} accounts={accounts} pending={m.isPending} onTransfer={async targetUserId => { await m.mutateAsync({ id: l.id, action: 'transfer', targetUserId }); }} />
         <Button variant="ghost" size="icon" title={l.archived ? 'Unarchive' : 'Archive'} onClick={() => m.mutate({ id: l.id, action: l.archived ? 'unarchive' : 'archive' })}>{l.archived ? <ArchiveRestore /> : <Archive />}</Button>
         {l.deleted_at && <Button variant="ghost" size="icon" title="Restore" onClick={() => m.mutate({ id: l.id, action: 'restore' })}><RotateCcw /></Button>}
         <Button variant="ghost" size="icon" title="Delete permanently" onClick={() => { if (window.confirm('Delete this lead permanently?')) m.mutate({ id: l.id, action: 'delete' }); }}><Trash2 className="text-destructive" /></Button>

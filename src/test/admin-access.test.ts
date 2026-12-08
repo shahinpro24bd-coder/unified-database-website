@@ -9,9 +9,10 @@ vi.mock('@/integrations/supabase/client', () => ({
     from: (...a: unknown[]) => from(...a),
   },
 }));
-import { adminDashboard, removeAccount, allLeads, accountEmail, adminDailyCounts, setAccountPaused, setBestHunter } from '@/lib/admin.functions';
+import { adminDashboard, removeAccount, allLeads, accountEmail, adminDailyCounts, setAccountPaused, setBestHunter, updateAccountLead } from '@/lib/admin.functions';
 
 const OTHER = '11111111-1111-4111-8111-111111111111';
+const LEAD_ID = '22222222-2222-4222-8222-222222222222';
 describe('Admin account permissions', () => {
   beforeEach(() => { rpc.mockReset(); from.mockReset(); });
   it('denies Best Hunter assignments to non-admins', async () => {
@@ -90,5 +91,23 @@ describe('Admin account permissions', () => {
     expect(rows).toHaveLength(1001);
     expect(rows[1000]?.id).toBe('last');
     expect(from).toHaveBeenCalledTimes(2);
+  });
+  it('denies lead transfers to non-admins', async () => {
+    rpc.mockResolvedValue({ data: false, error: null });
+    await expect(updateAccountLead({ data: { id: LEAD_ID, action: 'transfer', targetUserId: OTHER } })).rejects.toThrow('Admin access required');
+    expect(from).not.toHaveBeenCalled();
+  });
+  it('transfers a lead to the selected account for an admin', async () => {
+    rpc.mockResolvedValueOnce({ data: true, error: null });
+    const maybeSingle = vi.fn().mockResolvedValue({ data: { id: LEAD_ID }, error: null });
+    const select = vi.fn(() => ({ maybeSingle }));
+    const eq = vi.fn(() => ({ select }));
+    const update = vi.fn(() => ({ eq }));
+    from.mockReturnValue({ update });
+
+    await expect(updateAccountLead({ data: { id: LEAD_ID, action: 'transfer', targetUserId: OTHER } })).resolves.toEqual({ ok: true });
+    expect(from).toHaveBeenCalledWith('leads');
+    expect(update).toHaveBeenCalledWith({ user_id: OTHER });
+    expect(eq).toHaveBeenCalledWith('id', LEAD_ID);
   });
 });

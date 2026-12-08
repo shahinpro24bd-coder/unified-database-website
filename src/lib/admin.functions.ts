@@ -110,10 +110,22 @@ export async function allLeads(opts?: Opts) {
 export async function updateAccountLead({ data }: { data: { id: string; action: 'verify' | 'unverify' | 'archive' | 'unarchive' | 'trash' | 'restore' | 'delete' | 'phone'; phone?: string } }) {
   const v = z.object({
     id: z.string().uuid(),
-    action: z.enum(['verify', 'unverify', 'archive', 'unarchive', 'trash', 'restore', 'delete', 'phone']),
+    action: z.enum(['verify', 'unverify', 'archive', 'unarchive', 'trash', 'restore', 'delete', 'phone', 'transfer']),
     phone: z.string().max(50).optional(),
+    targetUserId: z.string().uuid().optional(),
   }).parse(data);
   await requireAdmin();
+  if (v.action === 'transfer') {
+    if (!v.targetUserId) throw new Error('Choose a destination account');
+    const { data: lead, error } = await supabase.from('leads')
+      .update({ user_id: v.targetUserId })
+      .eq('id', v.id)
+      .select('id')
+      .maybeSingle();
+    if (error) throw new Error(error.message);
+    if (!lead) throw new Error('Lead not found');
+    return { ok: true };
+  }
   const patch = {
     verify: { verified: true }, unverify: { verified: false }, archive: { archived: true }, unarchive: { archived: false },
     trash: { deleted_at: new Date().toISOString() }, restore: { deleted_at: null }, phone: { phone: v.phone || null }, delete: {},
