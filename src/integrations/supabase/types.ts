@@ -22,6 +22,7 @@ export type Database = {
           removed_at: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           best_hunter?: boolean
           changed_at?: string
@@ -47,6 +48,7 @@ export type Database = {
           started_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           badge: string
           ended_at?: string | null
@@ -77,9 +79,10 @@ export type Database = {
           paid: number
           payable: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
-          due?: number | null
+          due?: never
           hunter_id: string
           id?: string
           notes?: string
@@ -90,7 +93,7 @@ export type Database = {
         }
         Update: {
           created_at?: string
-          due?: number | null
+          due?: never
           hunter_id?: string
           id?: string
           notes?: string
@@ -108,6 +111,7 @@ export type Database = {
           lead_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           added_at?: string
           id?: string
@@ -126,19 +130,20 @@ export type Database = {
         Row: {
           id: string
           imported_at: string
-          record: Json
+          record: NonNullable<Json>
           source_file: string
         }
+        ComputedFields: never
         Insert: {
           id: string
           imported_at?: string
-          record: Json
+          record: NonNullable<Json>
           source_file: string
         }
         Update: {
           id?: string
           imported_at?: string
-          record?: Json
+          record?: NonNullable<Json>
           source_file?: string
         }
         Relationships: []
@@ -157,6 +162,7 @@ export type Database = {
           user_id: string
           verified: boolean
         }
+        ComputedFields: never
         Insert: {
           archived?: boolean
           canonical_link: string
@@ -190,6 +196,7 @@ export type Database = {
           acknowledged_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           acknowledged_at?: string
           user_id: string
@@ -206,6 +213,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           role: Database["public"]["Enums"]["app_role"]
@@ -237,7 +245,7 @@ export type Database = {
         Returns: string
       }
       admin_daily_lead_counts: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           leads_today: number
           messages_today: number
@@ -247,7 +255,7 @@ export type Database = {
         }[]
       }
       admin_list_accounts: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           created_at: string
           email: string
@@ -265,7 +273,7 @@ export type Database = {
       }
       canonical_facebook_link: { Args: { input_link: string }; Returns: string }
       collected_leads: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           canonical_link: string
           created_at: string
@@ -281,7 +289,7 @@ export type Database = {
         Returns: boolean
       }
       previous_version_leads: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           created_at: string
           facebook_link: string
@@ -289,11 +297,14 @@ export type Database = {
           serial: number
         }[]
       }
-      purge_old_trash: { Args: never; Returns: undefined }
-      sync_hunter_badges: { Args: never; Returns: undefined }
-      top_hunter_id: { Args: never; Returns: string }
+      purge_old_trash: { Args: Record<PropertyKey, never>; Returns: undefined }
+      sync_hunter_badges: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      top_hunter_id: { Args: Record<PropertyKey, never>; Returns: string }
       top_hunters: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           rank: number
           user_id: string
