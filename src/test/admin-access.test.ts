@@ -9,10 +9,11 @@ vi.mock('@/integrations/supabase/client', () => ({
     from: (...a: unknown[]) => from(...a),
   },
 }));
-import { adminDashboard, removeAccount, allLeads, accountEmail, adminDailyCounts, setAccountPaused, setBestHunter, updateAccountLead } from '@/lib/admin.functions';
+import { adminDashboard, removeAccount, allLeads, accountEmail, adminDailyCounts, setAccountPaused, setBestHunter, updateAccountLead, adminTransferAccounts, transferSelectedLeads } from '@/lib/admin.functions';
 
 const OTHER = '11111111-1111-4111-8111-111111111111';
 const LEAD_ID = '22222222-2222-4222-8222-222222222222';
+const SECOND_LEAD_ID = '33333333-3333-4333-8333-333333333333';
 describe('Admin account permissions', () => {
   beforeEach(() => { rpc.mockReset(); from.mockReset(); });
   it('denies Best Hunter assignments to non-admins', async () => {
@@ -109,5 +110,41 @@ describe('Admin account permissions', () => {
     expect(from).toHaveBeenCalledWith('leads');
     expect(update).toHaveBeenCalledWith({ user_id: OTHER });
     expect(eq).toHaveBeenCalledWith('id', LEAD_ID);
+  });
+  it('loads transfer destinations only for an admin', async () => {
+    const accounts = [{ id: OTHER, email: 'member@example.com', created_at: new Date().toISOString() }];
+    rpc.mockResolvedValueOnce({ data: true, error: null }).mockResolvedValueOnce({ data: accounts, error: null });
+    await expect(adminTransferAccounts()).resolves.toEqual([{ id: OTHER, email: 'member@example.com' }]);
+    expect(rpc).toHaveBeenLastCalledWith('admin_list_accounts');
+  });
+  it('transfers each selected lead to the chosen account for an admin', async () => {
+    rpc.mockResolvedValueOnce({ data: true, error: null });
+    const maybeSingle = vi.fn()
+      .mockResolvedValueOnce({ data: { id: LEAD_ID }, error: null })
+      .mockResolvedValueOnce({ data: { id: SECOND_LEAD_ID }, error: null });
+    const select = vi.fn(() => ({ maybeSingle }));
+    const eq = vi.fn(() => ({ select }));
+    const update = vi.fn(() => ({ eq }));
+    from.mockReturnValue({ update });
+
+    await expect(transferSelectedLeads({ data: { leadIds: [LEAD_ID, SECOND_LEAD_ID], targetUserId: OTHER } }))
+      .resolves.toEqual({ transferred: 2 });
+    expect(from).toHaveBeenCalledTimes(2);
+    expect(update).toHaveBeenNthCalledWith(1, { user_id: OTHER });
+    expect(update).toHaveBeenNthCalledWith(2, { user_id: OTHER });
+    expect(eq).toHaveBeenNthCalledWith(1, 'id', LEAD_ID);
+    expect(eq).toHaveBeenNthCalledWith(2, 'id', SECOND_LEAD_ID);
+  });
+  it('does not retry or continue a selected-lead transfer after a failed update', async () => {
+    rpc.mockResolvedValueOnce({ data: true, error: null });
+    const maybeSingle = vi.fn().mockResolvedValue({ data: null, error: { message: 'permission denied' } });
+    const select = vi.fn(() => ({ maybeSingle }));
+    const eq = vi.fn(() => ({ select }));
+    const update = vi.fn(() => ({ eq }));
+    from.mockReturnValue({ update });
+
+    await expect(transferSelectedLeads({ data: { leadIds: [LEAD_ID, SECOND_LEAD_ID], targetUserId: OTHER } }))
+      .rejects.toThrow('permission denied');
+    expect(from).toHaveBeenCalledTimes(1);
   });
 });

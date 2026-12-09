@@ -107,6 +107,43 @@ export async function allLeads(opts?: Opts) {
   return rows;
 }
 
+export async function adminTransferAccounts(opts?: Opts) {
+  const signal = opts ? opts.signal : undefined;
+  await requireAdmin();
+  let req = supabase.rpc('admin_list_accounts');
+  if (signal) req = req.abortSignal(signal);
+  const { data, error } = await req;
+  if (error) throw new Error(error.message);
+  return (data ?? []).map(account => ({ id: account.id, email: account.email }));
+}
+
+export async function transferSelectedLeads({ data }: { data: { leadIds: string[]; targetUserId: string } }) {
+  const v = z.object({
+    leadIds: z.array(z.string().uuid()).min(1),
+    targetUserId: z.string().uuid(),
+  }).parse(data);
+  if (new Set(v.leadIds).size !== v.leadIds.length) throw new Error('Some selected leads were duplicated. Refresh and try again.');
+  await requireAdmin();
+
+  let transferred = 0;
+  for (const id of v.leadIds) {
+    const { data: lead, error } = await supabase.from('leads')
+      .update({ user_id: v.targetUserId })
+      .eq('id', id)
+      .select('id')
+      .maybeSingle();
+    if (error || !lead) {
+      const cause = error?.message ?? 'A selected lead was not found.';
+      if (transferred > 0) {
+        throw new Error(`Transfer stopped after ${transferred} lead${transferred === 1 ? '' : 's'}. The list is refreshing; check before retrying. ${cause}`);
+      }
+      throw new Error(cause);
+    }
+    transferred += 1;
+  }
+  return { transferred };
+}
+
 export async function updateAccountLead({ data }: { data: { id: string; action: 'verify' | 'unverify' | 'archive' | 'unarchive' | 'trash' | 'restore' | 'delete' | 'phone' | 'transfer'; phone?: string; targetUserId?: string } }) {
   const v = z.object({
     id: z.string().uuid(),
