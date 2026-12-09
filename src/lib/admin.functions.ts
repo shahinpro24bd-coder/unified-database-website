@@ -107,7 +107,7 @@ export async function allLeads(opts?: Opts) {
   return rows;
 }
 
-export async function updateAccountLead({ data }: { data: { id: string; action: 'verify' | 'unverify' | 'archive' | 'unarchive' | 'trash' | 'restore' | 'delete' | 'phone'; phone?: string } }) {
+export async function updateAccountLead({ data }: { data: { id: string; action: 'verify' | 'unverify' | 'archive' | 'unarchive' | 'trash' | 'restore' | 'delete' | 'phone' | 'transfer'; phone?: string; targetUserId?: string } }) {
   const v = z.object({
     id: z.string().uuid(),
     action: z.enum(['verify', 'unverify', 'archive', 'unarchive', 'trash', 'restore', 'delete', 'phone', 'transfer']),
