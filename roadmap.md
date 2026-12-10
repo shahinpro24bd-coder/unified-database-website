@@ -1,5 +1,6 @@
 # Tasks
 - [x] Let admins transfer any lead between accounts from Show all leads; preserve lead state and activity history, assign a collision-free destination serial, and verify transfer access with tests.
+- [ ] Complete checkbox-based transfer of selected leads from the account workspace to another account, with clear partial-failure recovery.
 - [x] Add admin-only dated hunter order/payment ledger with editable records, automatic balances and filters; verified admin save/reload/edit/delete, phone layout and 24 tests. Temporary verification record removed.
 - [x] Show automatically detected country time and day/night beside lead numbers in user and admin lists; 24 tests passed and browser-rendered phone/desktop displays verified. Full signed-in list check unavailable: requesting user has no matching account and no account was specified for testing.
 - [x] Preserve removed profiles in an admin-only folder with lead access; add admin-controlled Best Hunter tags visible in profiles and pinned first in accounts. Verified real admin removal, hidden main-list entry, retained nine leads, loaded workspace tag, phone layout and 42 tests; restored verification account states.

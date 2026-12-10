@@ -29,6 +29,7 @@ import {
 } from "lucide-react";
 import { TeamBrand } from "@/components/team-brand";
 import { AccountHistoryButton } from "@/components/account-history";
+import { AdminSelectedLeadTransfer } from "@/components/admin-selected-lead-transfer";
 import { BestHunterTag } from "@/components/best-hunter-tag";
 import { PhoneLocalTime, useLocalTimeClock } from "@/components/phone-local-time";
 import { TopHunterCongrats, TopHunterTag, useTopHunters } from "@/components/top-hunter";
@@ -36,7 +37,7 @@ import { DEFAULT_LEAD_VIEW, LeadStatus } from "@/components/lead-status";
 import { signOutThisDevice } from "@/lib/account-session";
 import { boundedRequest, recoveryQueryOptions } from "@/lib/request-recovery";
 import { recoverSession } from "@/lib/session-recovery";
-import { accountEmail } from "@/lib/admin.functions";
+import { accountEmail, adminTransferAccounts, transferSelectedLeads } from "@/lib/admin.functions";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -154,6 +155,16 @@ function LeadsPage() {
       if (result.error) throw result.error;
       return result.data;
     },
+  });
+  const transferAccountsQuery = useQuery({
+    ...recoveryQueryOptions,
+    queryKey: ["admin-transfer-accounts"],
+    enabled: isAdmin,
+    queryFn: ({ signal }) => boundedRequest(
+      s => adminTransferAccounts({ signal: s }),
+      undefined,
+      signal,
+    ),
   });
   const { data: targetEmail } = useQuery({
     ...recoveryQueryOptions,
@@ -370,6 +381,29 @@ function LeadsPage() {
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ["leads"] }),
     onError: (e: Error) => toast.error(e.message),
+  });
+
+  const transferSelected = useMutation({
+    mutationFn: ({ leadIds, targetUserId }: { leadIds: string[]; targetUserId: string }) =>
+      transferSelectedLeads({ data: { leadIds, targetUserId } }),
+    onSuccess: ({ transferred }) => {
+      setSelected([]);
+      toast.success(`${transferred} ta lead onno account-e transfer hoyeche`);
+      qc.invalidateQueries({ queryKey: ["leads"] });
+      qc.invalidateQueries({ queryKey: ["admin-all-leads"] });
+      qc.invalidateQueries({ queryKey: ["admin-dashboard"] });
+      qc.invalidateQueries({ queryKey: ["admin-daily-counts"] });
+      qc.invalidateQueries({ queryKey: ["top-hunters"] });
+    },
+    onError: (e: Error) => {
+      setSelected([]);
+      toast.error(e.message);
+      qc.invalidateQueries({ queryKey: ["leads", targetId] });
+      qc.invalidateQueries({ queryKey: ["admin-all-leads"] });
+      qc.invalidateQueries({ queryKey: ["admin-dashboard"] });
+      qc.invalidateQueries({ queryKey: ["admin-daily-counts"] });
+      qc.invalidateQueries({ queryKey: ["top-hunters"] });
+    },
   });
 
   const filtered = useMemo(() => {
@@ -690,6 +724,24 @@ function LeadsPage() {
               <div className="mb-4 flex flex-wrap items-center gap-3 rounded-lg border bg-muted/40 px-4 py-3">
                 <span className="text-sm font-medium">{selectedVisible.length} selected</span>
                 <div className="ml-auto flex flex-wrap gap-2">
+                  {isAdmin && (transferAccountsQuery.isError && !transferAccountsQuery.data ? (
+                    <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                      <span>Account list load hoyni.</span>
+                      <Button size="sm" variant="outline" onClick={() => void transferAccountsQuery.refetch()}>
+                        Retry
+                      </Button>
+                    </div>
+                  ) : (
+                    <AdminSelectedLeadTransfer
+                      currentAccountId={targetId}
+                      accounts={transferAccountsQuery.data ?? []}
+                      selectedCount={selectedVisible.length}
+                      pending={transferSelected.isPending || transferAccountsQuery.isPending}
+                      onTransfer={async targetUserId => {
+                        await transferSelected.mutateAsync({ leadIds: selectedVisible, targetUserId });
+                      }}
+                    />
+                  ))}
                   {view === "trash" ? (
                     <>
                       <Button

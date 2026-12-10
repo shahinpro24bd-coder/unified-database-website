@@ -117,6 +117,12 @@ describe('Admin account permissions', () => {
     await expect(adminTransferAccounts()).resolves.toEqual([{ id: OTHER, email: 'member@example.com' }]);
     expect(rpc).toHaveBeenLastCalledWith('admin_list_accounts');
   });
+  it('denies selected-lead transfers to non-admins', async () => {
+    rpc.mockResolvedValue({ data: false, error: null });
+    await expect(transferSelectedLeads({ data: { leadIds: [LEAD_ID], targetUserId: OTHER } }))
+      .rejects.toThrow('Admin access required');
+    expect(from).not.toHaveBeenCalled();
+  });
   it('transfers each selected lead to the chosen account for an admin', async () => {
     rpc.mockResolvedValueOnce({ data: true, error: null });
     const maybeSingle = vi.fn()
