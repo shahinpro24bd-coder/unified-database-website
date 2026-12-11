@@ -271,6 +271,10 @@ export type Database = {
         Args: { _best_hunter: boolean; _user_id: string }
         Returns: undefined
       }
+      admin_transfer_leads: {
+        Args: { _lead_ids: string[]; _target_user_id: string }
+        Returns: number
+      }
       canonical_facebook_link: { Args: { input_link: string }; Returns: string }
       collected_leads: {
         Args: Record<PropertyKey, never>
