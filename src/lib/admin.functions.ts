@@ -57,6 +57,33 @@ export async function adminDailyCounts(opts?: Opts) {
   return data ?? [];
 }
 
+// Raw lead/message timestamps for the admin weekly chart (last 31 days;
+// the chart buckets them into Asia/Dhaka days and trims to 7/30).
+export async function adminChartActivity(opts?: Opts) {
+  const signal = opts ? opts.signal : undefined;
+  await requireAdmin();
+  const cutoff = new Date(Date.now() - 31 * 24 * 60 * 60 * 1000).toISOString();
+  const collect = async (table: 'lead_activity' | 'leads', column: 'added_at' | 'message_sent_at') => {
+    const events: { user_id: string; at: string }[] = [];
+    for (let start = 0; ; start += 1000) {
+      let q = supabase.from(table).select(`user_id,${column}`).gte(column, cutoff).order(column).range(start, start + 999);
+      if (signal) q = q.abortSignal(signal);
+      const { data, error } = await q;
+      if (error) throw new Error(error.message);
+      for (const row of (data ?? []) as unknown as Record<string, string | null>[]) {
+        if (row.user_id && row[column]) events.push({ user_id: row.user_id, at: row[column] as string });
+      }
+      if (!data || data.length < 1000) break;
+    }
+    return events;
+  };
+  const [leads, messages] = await Promise.all([
+    collect('lead_activity', 'added_at'),
+    collect('leads', 'message_sent_at'),
+  ]);
+  return { leads, messages };
+}
+
 export async function createAccount({ data }: { data: { email: string; password: string } }) {
   const v = z.object({ email: z.string().email(), password: z.string().min(6) }).parse(data);
   await requireAdmin();

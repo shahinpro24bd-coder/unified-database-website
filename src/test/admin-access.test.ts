@@ -9,7 +9,7 @@ vi.mock('@/integrations/supabase/client', () => ({
     from: (...a: unknown[]) => from(...a),
   },
 }));
-import { adminDashboard, removeAccount, allLeads, accountEmail, adminDailyCounts, setAccountPaused, setBestHunter, updateAccountLead, adminTransferAccounts, transferSelectedLeads } from '@/lib/admin.functions';
+import { adminDashboard, removeAccount, allLeads, accountEmail, adminDailyCounts, adminChartActivity, setAccountPaused, setBestHunter, updateAccountLead, adminTransferAccounts, transferSelectedLeads } from '@/lib/admin.functions';
 
 const OTHER = '11111111-1111-4111-8111-111111111111';
 const LEAD_ID = '22222222-2222-4222-8222-222222222222';
@@ -46,6 +46,11 @@ describe('Admin account permissions', () => {
     rpc.mockResolvedValueOnce({ data: true, error: null }).mockResolvedValueOnce({ data: rows, error: null });
     await expect(adminDailyCounts()).resolves.toEqual(rows);
     expect(rpc).toHaveBeenCalledWith('admin_daily_lead_counts');
+  });
+  it('denies weekly chart activity to a non-admin', async () => {
+    rpc.mockResolvedValue({ data: false, error: null });
+    await expect(adminChartActivity()).rejects.toThrow('Admin access required');
+    expect(from).not.toHaveBeenCalled();
   });
   it('denies dashboard data to a non-admin account', async () => {
     rpc.mockResolvedValue({ data: false, error: null });
