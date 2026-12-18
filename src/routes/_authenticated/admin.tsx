@@ -97,7 +97,7 @@ function CreateAccount({ onDone }: { onDone: () => void }) {
   </form>;
 }
 
-function AllLeads({ accounts }: { accounts: { id: string; email: string }[] }) {
+function AllLeads({ accounts }: { accounts: { id: string; email: string; removedAt?: string | null }[] }) {
   const localTimeNow = useLocalTimeClock();
   const update = updateAccountLead;
   const qc = useQueryClient();

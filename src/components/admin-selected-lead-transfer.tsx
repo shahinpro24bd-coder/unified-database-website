@@ -17,7 +17,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 
-type TransferAccount = { id: string; email: string };
+type TransferAccount = { id: string; email: string; removedAt?: string | null };
 
 export function AdminSelectedLeadTransfer({
   currentAccountId,
@@ -34,7 +34,7 @@ export function AdminSelectedLeadTransfer({
 }) {
   const [open, setOpen] = useState(false);
   const [targetUserId, setTargetUserId] = useState('');
-  const destinations = accounts.filter(account => account.id !== currentAccountId);
+  const destinations = accounts.filter(account => account.id !== currentAccountId && !account.removedAt);
 
   const changeOpen = (nextOpen: boolean) => {
     setOpen(nextOpen);

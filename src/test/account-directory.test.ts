@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { directoryAccounts } from '@/lib/account-directory';
+import { directoryAccounts, selectableAccounts } from '@/lib/account-directory';
 
 const accounts = [
   { id: 'ordinary', email: 'alpha@example.com', paused: false, removedAt: null, bestHunter: false },
@@ -15,5 +15,9 @@ describe('Account directory rules', () => {
   });
   it('always puts Best Hunters before ordinary accounts', () => {
     expect(directoryAccounts(accounts, false).map(a => a.id)).toEqual(['hunter', 'ordinary']);
+  });
+  it('keeps removed accounts out of filter and dropdown choices', () => {
+    expect(selectableAccounts(accounts).map(a => a.id)).toEqual(['ordinary', 'hunter']);
+    expect(selectableAccounts(accounts, 'ordinary').map(a => a.id)).toEqual(['hunter']);
   });
 });

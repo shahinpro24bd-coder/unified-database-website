@@ -5,10 +5,11 @@ import { adminDailyCounts } from '@/lib/admin.functions';
 import { dailyTotals } from '@/lib/admin-daily-summary';
 import { boundedRequest, recoveryQueryOptions } from '@/lib/request-recovery';
 
-export function AdminDailyOverview({ accounts, onOpen }: {
-  accounts: { id: string; email: string }[];
+export function AdminDailyOverview({ accounts: allAccounts, onOpen }: {
+  accounts: { id: string; email: string; removedAt?: string | null }[];
   onOpen: (userId: string) => void;
 }) {
+  const accounts = allAccounts.filter(a => !a.removedAt);
   const query = useQuery({
     ...recoveryQueryOptions, queryKey: ['admin-daily-counts'],
     queryFn: ({ signal }) => boundedRequest(s => adminDailyCounts({ signal: s }), undefined, signal),

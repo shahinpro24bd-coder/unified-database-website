@@ -114,7 +114,12 @@ export async function adminTransferAccounts(opts?: Opts) {
   if (signal) req = req.abortSignal(signal);
   const { data, error } = await req;
   if (error) throw new Error(error.message);
-  return (data ?? []).map(account => ({ id: account.id, email: account.email }));
+  let accessRequest = supabase.from('account_access').select('user_id,removed_at');
+  if (signal) accessRequest = accessRequest.abortSignal(signal);
+  const { data: accessRows, error: accessError } = await accessRequest;
+  if (accessError) throw new Error(accessError.message);
+  const removedIds = new Set((accessRows ?? []).filter(row => row.removed_at).map(row => row.user_id));
+  return (data ?? []).filter(account => !removedIds.has(account.id)).map(account => ({ id: account.id, email: account.email }));
 }
 
 export async function transferSelectedLeads({ data }: { data: { leadIds: string[]; targetUserId: string } }) {

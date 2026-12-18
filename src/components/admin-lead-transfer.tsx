@@ -17,7 +17,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 
-type AccountOption = { id: string; email: string };
+type AccountOption = { id: string; email: string; removedAt?: string | null };
 
 export function AdminLeadTransfer({
   leadId,
@@ -36,7 +36,7 @@ export function AdminLeadTransfer({
 }) {
   const [open, setOpen] = useState(false);
   const [targetUserId, setTargetUserId] = useState('');
-  const destinations = accounts.filter(account => account.id !== currentOwnerId);
+  const destinations = accounts.filter(account => account.id !== currentOwnerId && !account.removedAt);
   const currentOwner = accounts.find(account => account.id === currentOwnerId);
 
   const changeOpen = (nextOpen: boolean) => {

@@ -111,11 +111,16 @@ describe('Admin account permissions', () => {
     expect(update).toHaveBeenCalledWith({ user_id: OTHER });
     expect(eq).toHaveBeenCalledWith('id', LEAD_ID);
   });
-  it('loads transfer destinations only for an admin', async () => {
-    const accounts = [{ id: OTHER, email: 'member@example.com', created_at: new Date().toISOString() }];
+  it('loads transfer destinations only for an admin, without removed accounts', async () => {
+    const accounts = [
+      { id: OTHER, email: 'member@example.com', created_at: new Date().toISOString() },
+      { id: SECOND_LEAD_ID, email: 'removed@example.com', created_at: new Date().toISOString() },
+    ];
     rpc.mockResolvedValueOnce({ data: true, error: null }).mockResolvedValueOnce({ data: accounts, error: null });
+    from.mockReturnValue({ select: () => Promise.resolve({ data: [{ user_id: OTHER, removed_at: null }, { user_id: SECOND_LEAD_ID, removed_at: '2026-12-01T00:00:00Z' }], error: null }) });
     await expect(adminTransferAccounts()).resolves.toEqual([{ id: OTHER, email: 'member@example.com' }]);
     expect(rpc).toHaveBeenLastCalledWith('admin_list_accounts');
+    expect(from).toHaveBeenCalledWith('account_access');
   });
   it('denies selected-lead transfers to non-admins', async () => {
     rpc.mockResolvedValue({ data: false, error: null });
