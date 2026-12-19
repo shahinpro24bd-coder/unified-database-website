@@ -115,6 +115,10 @@ function RootShell({ children }: { children: ReactNode }) {
       </head>
       <body>
         {children}
+        {/* Slow mobile data can stall the app bundle on the splash spinner;
+            this plain script (no bundle needed) falls through to the login
+            page, which itself forwards signed-in users to their workspace. */}
+        <script dangerouslySetInnerHTML={{ __html: "if(location.pathname==='/'){setTimeout(function(){if(location.pathname==='/')location.replace('/auth')},6000)}" }} />
         <Scripts />
       </body>
     </html>

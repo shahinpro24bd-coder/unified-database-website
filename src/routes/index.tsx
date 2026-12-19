@@ -44,6 +44,7 @@ function Index() {
     <main className="flex min-h-screen flex-col items-center justify-center gap-6 px-6">
       <TeamBrand />
       <LoaderCircle className="size-5 animate-spin text-muted-foreground motion-reduce:animate-none" aria-label="Loading workspace" />
+      <a href="/auth" className="text-sm font-medium text-primary underline underline-offset-4">Login page khulun</a>
     </main>
   );
 }
